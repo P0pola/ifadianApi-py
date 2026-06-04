@@ -11,8 +11,8 @@ import requests
 from .exceptions import AfdApiHttpError, AfdApiResponseError
 from .models import AfdOrder, AfdOrders, AfdSponsors
 
-ORDER_URL = "https://afdian.net/api/open/query-order"
-SPONSOR_URL = "https://afdian.net/api/open/query-sponsor"
+ORDER_URL = "https://ifdian.net/api/open/query-order"
+SPONSOR_URL = "https://ifdian.net/api/open/query-sponsor"
 
 
 @dataclass(slots=True)

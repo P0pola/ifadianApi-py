@@ -6,6 +6,7 @@
 - 按订单号查询订单
 - 分页查询订单
 - 分页查询赞助者
+- 接收爱发电 Webhook 并输出参数到控制台
 - 支持通过请求体传入 `user_id` / `token`
 - 支持通过 `.env` 配置默认 `user_id` / `token`
 - 自动生成 Swagger 文档
@@ -31,6 +32,7 @@ AFDIAN_USER_ID=你的用户ID
 AFDIAN_TOKEN=你的Token
 APP_HOST=127.0.0.1
 APP_PORT=8000
+WEBHOOK_PATH=/api/afdian/hook
 ```
 
 说明：
@@ -39,6 +41,7 @@ APP_PORT=8000
 - `AFDIAN_TOKEN`：爱发电开放平台 token
 - `APP_HOST`：FastAPI 监听地址
 - `APP_PORT`：FastAPI 监听端口
+- `WEBHOOK_PATH`：接收爱发电 Webhook 的路径
 
 如果接口请求体中不传 `user_id` / `token`，服务会自动使用 `.env` 中的默认值。
 
@@ -169,6 +172,57 @@ python main.py
     "request": null
   }
 }
+```
+
+### 5. 接收爱发电 Webhook
+
+- **Method**: `POST`
+- **Path**: 由 `.env` 中的 `WEBHOOK_PATH` 决定，默认 `/api/afdian/hook`
+
+用途：
+
+- 接收爱发电推送的 webhook 请求
+- 将原始请求体、解析后的 JSON、以及 `data.order` 输出到控制台
+- 当前不做验签、白名单、落库或业务处理
+
+示例请求：
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/afdian/hook \
+  -H "Content-Type: application/json" \
+  -d '{"data":{"order":{"out_trade_no":"test-1"}}}'
+```
+
+示例请求体：
+
+```json
+{
+  "data": {
+    "order": {
+      "out_trade_no": "test-1"
+    }
+  }
+}
+```
+
+成功响应：
+
+```json
+{
+  "ec": 200,
+  "em": "成功"
+}
+```
+
+控制台输出示例：
+
+```text
+[afdian webhook] raw body:
+{"data":{"order":{"out_trade_no":"test-1"}}}
+[afdian webhook] payload:
+{'data': {'order': {'out_trade_no': 'test-1'}}}
+[afdian webhook] order:
+{'out_trade_no': 'test-1'}
 ```
 
 ## 错误响应

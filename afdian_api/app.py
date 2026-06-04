@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import json
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from .client import AfdApi
@@ -23,6 +24,11 @@ class OrderByTradeRequest(ClientCredentials):
 
 class PageRequest(ClientCredentials):
     page: int = Field(default=1, ge=1)
+
+
+class WebhookResponse(BaseModel):
+    ec: int = 200
+    em: str = "成功"
 
 
 class AfdOrderModel(BaseModel):
@@ -163,6 +169,26 @@ def _resolve_credentials(payload: ClientCredentials) -> tuple[str, str]:
     return user_id, token
 
 
+async def handle_webhook(request: Request) -> WebhookResponse:
+    raw_body = await request.body()
+    raw_text = raw_body.decode("utf-8", errors="replace")
+    print("[afdian webhook] raw body:")
+    print(raw_text)
+
+    try:
+        payload = json.loads(raw_text) if raw_text else {}
+    except json.JSONDecodeError:
+        payload = {"_raw": raw_text}
+
+    print("[afdian webhook] payload:")
+    print(payload)
+
+    order = payload.get("data", {}).get("order") if isinstance(payload, dict) else None
+    print("[afdian webhook] order:")
+    print(order)
+    return WebhookResponse()
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
@@ -211,3 +237,6 @@ def query_sponsors(payload: PageRequest) -> SponsorsResult:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     except AfdApiError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+app.add_api_route(settings.webhook_path, handle_webhook, methods=["POST"], response_model=WebhookResponse)
